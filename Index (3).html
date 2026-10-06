@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f7d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Správa budov PS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17212b;--mut:#66727f;--line:#dde2e8;--pri:#2f7d2c;--pri-ink:#fff;--acc:#e0812f;
+--ok:#1b8a4b;--warn:#c27c00;--bad:#c62828;--r:12px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10151b;--card:#1a222b;--ink:#e8edf2;--mut:#95a1ad;--line:#2b3641;--pri:#6cc06a;--pri-ink:#0a1a09;--acc:#f0a050;--ok:#4cc38a;--warn:#e5b04a;--bad:#ef6f6f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:var(--pri);color:var(--pri-ink);display:flex;align-items:center;gap:8px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
+header .logo{height:34px;border-radius:4px;background:#fff;padding:2px}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:transparent;border:0;color:inherit;font-size:22px;padding:4px 8px;cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:12px 16px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{flex:1;text-align:center;padding:8px 2px;font-size:11px;color:var(--mut);text-decoration:none}
+nav.tabs a b{display:block;font-size:20px;font-weight:400}
+nav.tabs a.on{color:var(--pri);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:0 0 10px}
+.row{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.row .t{flex:1;min-width:0}.row .t b{display:block;overflow:hidden;text-overflow:ellipsis}
+.row small,.mut{color:var(--mut);font-size:13px}
+.chev{color:var(--mut);font-size:20px}
+.list a.card{display:block}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+h2 span{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;text-decoration:none;color:inherit}
+.kpi b{display:block;font-size:26px}.kpi small{color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.sec{background:transparent;color:var(--pri)}.btn.bad{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn.sm{padding:6px 12px;font-size:14px}.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink)}
+.pill.nízká,.pill.vyřešeno{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.pill.střední,.pill.řeší{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.pill.vysoká,.pill.havárie,.pill.nová{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}dt{color:var(--mut);font-size:14px}dd{margin:0;word-break:break-word}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}
+.photos .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.photos img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.photos .x{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:99px;width:26px;height:26px;cursor:pointer}
+.crumbs{font-size:13px;color:var(--mut);margin-bottom:6px}.crumbs a{color:var(--pri);text-decoration:none}
+.fab{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:25;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:14px 20px;font:inherit;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3);text-decoration:none}
+#map,.minimap{height:60vh;border-radius:var(--r);border:1px solid var(--line)}.minimap{height:260px;margin-bottom:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:8px 0}.chips button{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}.chips button.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100;display:none;align-items:center;justify-content:center}#lightbox.on{display:flex}#lightbox img{max-width:100%;max-height:100%}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#222;color:#fff;border-radius:10px;padding:10px 16px;z-index:200;display:none}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+@media print{header,nav.tabs,.fab,.btns{display:none}}
+</style>
+</head>
+<body>
+<header><button id="back" aria-label="Zpět">‹</button><img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAACRCAIAAAAJu2D2AAABWGlDQ1BJQ0MgUHJvZmlsZQAAeJx9kLFLw1AQxr9WpaB1EB0cHDKJQ5SSCro4tBVEcQhVweqUvqapkMZHkiIFN/+Bgv+BCs5uFoc6OjgIopPo5uSk4KLleS+JpCJ6j+N+fO+74zggOW5wbvcDqDu+W1zKK5ulLSX1jAS9IAzm8Zyur0r+rj/j/T703k7LWb///43Biukxqp+UGcZdH0ioxPqezyXvE4+5tBRxS7IV8onkcsjngWe9WCC+JlZYzagQvxCr5R7d6uG63WDRDnL7tOlsrMk5lBNYxA48cNgw0IQCHdk//LOBv4BdcjfhUp+FGnzqyZEiJ5jEy3DAMAOVWEOGUpN3ju53F91PjbWDJ2ChI4S4iLWVDnA2Rydrx9rUPDAyBFy1ueEagdRHmaxWgddTYLgEjN5Qz7ZXzWrh9uk8MPAoxNskkDoEui0hPo6E6B5T8wNw6XwBA6diE8HYWhMAAC+HSURBVHja7b1plBzXdSb43fte5J6VS+0o7DsIEdwpkaI2UtYuWpbULdltjX3OuPuM7ZnuPjOyuz1292m77XEfn/HMtNuWbVl2W27RlGWLliyJEmmJpEVxBXcsBEkQS2Ep1L7mGvHunR8RmZVVWFgFoVAkkO/gAKjKiIyI97649767fJdUFe3RHhceKiACaImHi4ptT1p7vAGoVIn4zNzIwwce8OFD6YKQcgPZtXft/ok2sNrjDQYRARiZPf0Xj32prCUCn+cwAHB+cPPAHXe+7QNtYLXHkgaT8aznqUfnUYhEpApSMsYDiNtT1h5LVopvYGaFQiuUcFYgFb8qEjTO0aXbaKv/pFBSeF4iYWKRjodDrQQNAAba+5KLndfwb5tmE9cQKcs6EWoF7o8f/MMXh/aytQrCWwlWJCSoyj9/x+c+fv3HVJWIpDo7fN9vyORxJQ/E4UtEbYAtD1UKVR9avOuX8zvef3HfYgE6NXf68OTRuIkpubeSUQkIab0WTNZmm+8Dac2fGNTho5ZIqbGDaQNr2XMrogaVyYsWNJYAy8ayYUOAeWstgVH2iAzNa3iCIfZgAPJAgjauLgZVDBVSBnsXb+wrmqCMFMdbag6c0ELckIJAIG3rv4tXhhpKev0xXsn2rrA9VsY90Z6C9mgDqz3e/Buq8O+2g7Q93sD10PyfKuTCGyFtOaMd0mmPJaCLoKqBC+rq8/lCOgCIAhcEzm8Dqz0urNkiGUSKNR1rfvl9/zaAD+XzCDZlUifak15Dqm1gtccboYugql3prk/c8FNLPEXawGqPZRjlZxlejV8QaIE9xnSJVCGBFEpKQqLajGaHzleihTcTRrmJmMNgX3u82SBEGmYyNHP6FqbK0LnOUSWixtpeWhuLlBCjRMzGoCDovN+WzrYFUZGquICVldrJ0W9WhAVl589Azr8+qgCU2HhpkGmN3NhLeB/1IPjodT/5mZt/WtTNy0yiRXk8BCLCn//ozx56+QEkAMFbKKPiqtgCaqRQph/5y5kn7hMSVpwvI1lVNJVb+6nf9PKbAGl6Ru0luhslgMHbe3euy69byinruzYqFELtGPGbF2Mzw6TDFEVe9Wz7BwCJ1Du64PxFusleEmEVYtyQyaXzSzypkO5kYmViaSPrTQaoBjyITWi36BvINkPzPvdo8CVBtkJFJWHixXRxiSf1Zfs8jpFIG1VX5LgEwCKicFcYN6lcsrDEs7oynTEba1c1toF1gZ2Bhv9k49lMPL3EszKJdNJLXbhIrT2uamCFulVEO9IdmVhqiWek45lMPNu2r9rAurCVRSqaz+Y9Wmoya8Ik86kCtO0gbQPrQgILBO7O9tKSPVIe265sd9vGagPrwmYWAHSlupaFxWKms21jtYEVbQDP95Fh05frW9a3ded6Sc+R3qOqba/pVQQsJRLRbCKfTnRAVVsjQ6qWYoV057Ku3ZnuMsStEUVSqGpPvs9ynMDtUM+VDywKd37idvTv3N63UwJZKGMkYZK5VG5Z1y5mijEb10X2u+DtW+/oSvc6qbeX58oHlobp8U6v6bv2mp7dEmarUjSUkLTJbCK7PGCligmb1PlLqIAseTcM3LQmO6AqbYV4NahCEmFDsW29O7Z2b7Vs0OBEUFVRzWfyKZtc1rVTsVQ6npWmxCIoNJPo2Nm3fVPPJpV2ocdbeCw1CE1QB+STHesL6+pBPWmSZZQJiEwtRaGjM+WllnXtZCzRkchjNhJLpKTO9WT7u5Pd23p3MPH5A6DtccWoQlJV153uLaQ7e7LdfbkBdaIU0W2paGeq0yyzmCxhEoV0oenJUqiqbixu9OBt7NqYjeVUXXuFrnxVqE42dG9Mm2TWy67t3CDNxAQCFF3Z7hAdSzTZoLAwvfmeRads6t4MYE22v7ujV9rAuvKBpULKW/u2MYhAGzu3hInRqgqFIVNIdkYgW+ImM7Tf013U4iONwVvfuwlAOp5eW1jnXBtYV/6uEHGT2NS1OfxxW982S5aiujM1ZHs6ui7i8l3ZLoIJ/+9Uc6nOtfkBKBi8Y80ubpc9XvnAEs2mcusK68Mf1xXXdyQ7VaINnWdjXVGKny4dqQCK6aJlG0kwke6O/u5GXGhH7/YEp7RtvF/pwJK+bH9nJvKt92S6e3P9ogKIiqRjmUwyi2Xowui4QjKfjKVUhUCiGMivTTZ8Fmvza3OJvLTTH65sYInq5p7NCY4rANWUTawvrhcHAKqajXek4x0XcflcspCKpzW01JS29m2hhkArZjrXFNepRF7Y9lJdmcAimB19OyIdRgRgS/c2IAoh51P55DK9o6F3NRlPpuNpVVFonOOburc0P49TfFvfDlVtp9ZcgcAK62EVmvAS6zs3IHKPh/b79qRNkoS+hq64iS0PAAoF0rFUIdWpClXNJgsD+f5ITRIAbOvdbsmGUrEdkL6yJJYSgZxKMVUcKKwF0Mxp6M+vySVyAnUqhVRx2ctORICFLaY6oVB1vdnursyCIp9N3RuTJq1hw4M2rq4kYIXV+CJubXFTPlGAhsynCqCYKvblBgJ1qtSV652XQsscffleBcTpuvyGpEm37hr7O3r7OtaoQtvi6oqzsSKzekv3VktGMd+/ImFiG3s2qCNWzifzLbJseSOfKog4gtnUs3lRZnNHrGNT3xZxQs1aoPa4UiQWA2oR29KzuQEdai7/9t5d6sv6rvVbuzdFhy8fWzu6tw3kNpHSxt6NDVHVxC9t7t6Kc9V3t8ebfNgLW0EKiEjaZjd0bVxkeRNoZ8/2n771c5+8+dMDubWIGtstG1l71l73+5/5/Qf3PbAhv2EeUU3Y9W6Pc8LXGrcTHa4YYIWaUFT6Cn39Hf2LMafY1r1t+107wqMaLEnLx5bq+vyGX3jXv4Lo2aevLWzIZ4qj5dMwbTPrSgFWaNaQUNrLJM5yUxHNa1L6cdiXm+fyOSCZ9BJJLy0atdBojyvGeG8xe1ZrtCF1pQJrVQeh7W1oA+uSD4EoqN1wqQ2sSzwC8QOpE7eFVhtYl9a+UgFc29JqA2tlbPc2xUMbWJfedr84j357tIHVHlctsNoGTntcYmCRUthjYrWw1TavrkBghSRDRPNE3pd7BM75ErRNrCsMWKoEwzQyfWZodmhV7m98bmyuPosrOn90Eff+qmRhh+Rk4Z+GdqKVAxagIMNDs6f+5umvOoiq4jIm3NVc5W+euLfkz/CVKLJIKWrvEDgJAgkcnM8KFhXf18DXIIAoRY0nL+W0t5gXUTqSBL64uri6OF+CIOR6aeDsYsYblhqTqFIM3z/wwB077rh9/e2XDVgK/eaL33z06CPGWCXRaCWuLGQJJJnM3PBuinVAUZ85XTn4Q5PrT+98NxHA8E/uqw2+QsQKpUuHrRAuYZUwKStzes97ONsHFQUZpuqJF4MTL4Mv/pr2DVeXlZR4zk0/dfiJ29fffhm0UpgvWnHVB/Y/IBTENK4A4cqrXCWCunrV2/yO3O5PAJD6xKD8Vuaad3Xu+RQAdXPHv/pvVMUouZWYdgUBogF17+z6+H/geFSD7k+8PP3601aJ9OInnZcIcFbC5Wt7QwQSFRXHYCXBiqBKuaX2hwCKVAQ1TA5Q4zWi8xhGGiVq03ksJ2r9LPyNEEcyQ1UIJgimHr9PqmMKcKy49hO/WXjb3eHxMwce0NefJcMtVyElpfnscFUibbkBOpfWazxUlCgS/kIblTJ1ILnr3RzvDHf+Uh0b+u7/x6ePiiWhi9+TL8OPddkNHSXwCtZQkAo10RPhSgAlBRxBDKAkBCJlacIN1DyeoAzBeX0xRNroJhtZLEyAUUfzif1EbINT+2YO3A9X06BmvBSpE1d1pTPTe7/BgRAEpARViBEyjiEOEqgICawoQwgqERcwNe4w7HRLRqAghTCgygwnUFYYhYIVatO53La3q9TgylKfGn/4T4JXn9CY0I/XNeQqpXNRGBbyJWCIomkdq8KwCCBkIGxJERBZDdRRAGmVCAoQCVQIYLZYmENLgFNxohxyBDQ64iopmA1xaOaQQsQnofEf/PnMCw+1bMiM1ufcmVeNCqkRIpCyYydVF8tyJk82ZsS5cimoTFlSZTYQURdIUwYLkQPHHJM6ByGfnMKREjEFbFgDJ2IkkFp9+Dv/DcwK1qASnHnVqhPfOHLG0EW7mexyFuMKsm6kroW1Pe/8DNlsU88qWMXX6mxt6mTl2IsYPkJsWFQyncU7foaTxcbGpbEbdzVXmqwNHy4de55LE4asUFQgJ+ISO+/I7roL0tAmCgKBMfPKw/WD/8RsFCo2kb/jM15uo0oAcRoFRTW01YljoPrE3r/X0y9DOEhlMns+nd35HlvYQDah6uvcRPn4M9N7v46R4441sfUdmWs/GAXtydZO7p1+9n5yktrzgdSW20igELD1Rw9NPv5VLq7ruf1fkImJOjgHcNQf1YQZ4sbVJqd/dA9mx5R5BYGlVxqwyKWL2Rs/CT43l0kwd2b8ib+ae/Kr1g+CRCqz56MmteY8M+Nqp14c/d7/4wb3GSZhQOCIEjvem7nu02cf7xjlg48lRB1pYGKpa94f795zgYmfPPw0ju/T4vruu/9dZuudC9xdmTWxvrclt98+8g//xT/8pNe3Odt6RY+w9ztqk9lbPplad3vz1xN7/xp1p5mezE2fBs7b+0iqY5N7v2VmRhSsoWm3AjbWlacKFSoS1M/5CgnEZvp67/o3yes+FiAgZQTuXO5jAErKiYEbe+7+dSn0SeP9E5uKFdY0pJu2inyT69NYYv5L3IX3JXWIq9tE8f2/nN1654K3W9VBVREvbM/d+lM+G1r0VS6AKBXXxjo3KgA4BVTK5cOPsQqgEvgXmiLnE1So0Ul1ZYz3q2gQwCABwPHO2/65ZLqpxdxevO9TAkFV4t27std+yIlEzqFE1sv1N+HU2iQh3tFv4pmWtmd84TfAiW/XX9txzXuitpDNnQ3BNPOJ2HNEQrLo9nxIom+bTfVQ40L+1Mna6Vf4vNpNW07nUE/RRaUt8Zt5gVdyG9oatVjElKTNeYl3bor1bXciTb+ERke78GyNNn4MILnxWhdPkaoIYtmiTRWjYzQoTZ0QCcKvMIkcZYsu7CJEena95MJ7UQdKbrqBbI4IIYqhUJCqAyTyhmjAwmevpmObWH8tYKFQJQIqpw5oaYKi/YQudh627k5MiNswC2HZK9Em+URIfOOXxieevS/VtyWz7Q7Ai4DE6XjvlvrEYJgeHTYQkvrkyPf/kG2i+I7PmNwGUg19RfH8GkpkZbas6ky+h2MdYbRAg8rs4HPp3b1gC4DjKZPr11MHlMi4+uxTXy1lH4EQoKJq8/356z+B+baPTpWTEYNB9C74M6fGn7k3OHPExNPpLW/PXvsRItNs59AEhyg4mU2t29MUrICbO/qsDepKvMhmVleeeP4fMDtM1GD2qc2hMgni0BOjKwcsZrPwzldSVoWtpi9jDEfKI1M//OK0l1z3c3+Y7Ju3pr2O7nkvY3hvrl56/WkMvSqk/R/4FQGFdgglcmxipFAyXFgHsqGXDEGtcuqA7ngP2QSgoHisa0NVlQjGr5ef/rYjsaoK1FTyd/0i8fyi1IYP+UOH7W2faQozIhl+4svVR78c53gVWt334Nyx59Mbt4HJNPVz2NVBAurc4BXWNBaNXHm0emK/x1YlWKT41NWn936NTh8g9kCiYBYDD0QXGdWxS0YVDU2drkstRvHLY15X/ErZL18WksiIpNDYOMoz5ZHXQ2CF9f42kXJsIs0c3Yxaw8rGTZyE1okSjblXQAgiZCMZQwAQVCfLo8ckmGYUoQBxothbYsNQJYaFgSElcmI6BwrXfRiNDAOiYOr5+3lutLG0QsRA6KqyMOxBAdReul9O9Vto+EGDcRE+KLluF8fyQNS8rzL0Mk0NgcMo9AIJQVBjjLMxj4yChSRMmZKLdWQt1cayxj57/MlHjzyGy7PQoO+8dP/JmUHD5nK5+SmcDWl0HQthpIZdS++7hrdCVR2SHaAYNei7pDarzgegsYRX6G9aS0F5jKaGpTKroTce8PJ9ziQWbhg1UEm/7Se8wkaNYIX6xJHSoR9aqQczIw1xKaK25x0/m9rzwTpsoAKwp6qjpz0JdKGVJDaRWn8L0JxALR97DrUSRRdeqApJnQh833eBc3UJgkCc/hguzKX30kFdavc+9pUb1l5fTBRXWhceHn/tm8/8HVha5mWlrxlGQ9UuYqmo1Y3KgtdJKUim0LO5cO2HANaIegf16SGplRSEZNbr6ENDcgSzE3ZuIpibjnVHM2k7BjjZoXOj83pGxeV6Cns+CFiQKsDQ6Rfux9QIAeVTB/PX/RTAYRzJdqzr++RvT+/7h5kf/Q9/9DhbSwTIYqeAyXQncusUDaLNYLp8/EVQlHYVBX7mzcxY7pbP6q5hkIdQlNanSs/fj/JUuEdZrlmyDAcpW/vq2P5vvfStn7v157CS1lZNavc8ec9I+YzxvMvil414cny/bju6073bFviRZsatc+GDqioBnCiu/9TvkeeZTL+KNuxiKp8+ZGoVADbd2BKGvtbpUdTKQWmy+erbdKeXyensSJhdR5BANbnzjnj3TlUlKBEHM4MzB79vSYiodvipYGbQdmwMd6+qRDZVuOGz6U23Tn7/C6X9D3mAkEgLshSa6t4VS6QUGrrSq2NH3egxw0RhfHOBy1vJpjtv/mcLHaRnyocep9KEEq+4H0sh+wZfdFjZTiTHxo498drjxjJdFm9/uH83qc6u9/7L/k/9Z9u9rcVbVKmOvCKNEn8iAhGZmFfYYDNroFAihhBRMHe6tO9hC+dUvXwvx5qcl+JPnoZU6tOnm3rKxNKU75bwK8OodzJTuP6jSl5juXX64IMYO0HGMLGOD449+mWVakjyxGHXNVEvv7n7E/8pdctP+vBJ1TbvWhVAPFVQ41GYBwxUZ0e1NgtigTkrH4POkQ3lQl+KXJzbZ1kdVkmILgOfUC2o+vDpcuUjh23xTLqn613/Mr3xNmpRvvWJo7WTrxpiknP6x4mhCq1PvD58/3/hocMwniMynetB8YZvtF4eH6S6X58amV8kTnDnZqgCytDAaXzr7ak11xHAUBAH5ZGZFx/wBKEh7zGVn/322EN/TP6sEqlGEFcI2Uz3nb/kbbhBxDWVFRFBKajNwUmTMzbdvc109JC4peKELtK6Wh6wNGLxu0xLbc6f57RSjiwlgQoEqhIuBdzEM/eZmTPMrC0T1eiFriBRotrk0cF7P18/8DAbIQXYxjvXNZdGnWZ3vC/3/l9Mbry+ZZkoVVhHRKwEVRdP5G78ODguGmVQzL76Qxk6DKuK0DfLMalPP/ZXp+/79frIQYqWXFlJoSbZnbvlU76JibbaTJgdfcUvnSFEiszLr/EG3qYidG6f1Fm/5MhBenFTugzjvSExV1xkcfRWXta6goZfmxpGt0w9d2/5mW9Z4gCNvPNQRdSmg/J0orguzK/yUkXrxcOwh6gYm4gX1rWY0Imumz/bcNnPC+FYrtvZOEugoomNNyY33KyRx5+lNjH9/LeNOoVBGPohEFFc1e1/eOjEgeztP52/5Z+xl2sKhtSGG02hjxa2h5GZE3OVsXjH2kaqXzy97eaxgw/FqRl1aPVjVaf2fY9mR2HCabdam0JlGmRXdld45Q9VEJSIXKU+9vr0c98oPfttG9QoTAJtmVrx5yaPPNVXWENEUDGJzszOd82cPGiECeqSWa+lERoRhf6wRREqm+vTRJZKo75NFG/8uDGZKKudaO7oY+7Efs8wKTlWVoEyQUEGHqE0NvO9P6iNHO37yK9QLB99WypvO7pcA1ghgq1fmznxcuf2n2jqpdT6m0ymC7MjZ7MFq6tPP/4VPX1AjceqgAobw6aRbdoG1sUOV5kce/qveeq0PzkUjLzmyjMeGWWohMUq1Go9lI4/63a/1ya7w+hHdtvtU0/8jVSn2cFku0yys1XUntPHG+votZm8Tp+2G27MbLkdDQ+s+qXJZ+83QZWMp2FLSCHJFZ0EdmYCxjMgZSq/dH9p53uyOz/QcKpbjSXnGaejZGQtD74otYlmMns8v85bsyN4ZcicZQIRhKyBicUYqlZIG0EfvbhqsHZ2Q8PIrk7OPfW3c8/cVz+2F5U5G1pMGqUgt/qImNlNHK+OHo4yIYBYz1ZvYIeIOrhYocfE840t/8K3veX/HM+aXLfPsdyNH+NYQTTcu9Hc0Sdqh/eqInDOBQH8QF1A/dsKH/zXfqZTfB/OqfokIhq02NjKThbx05ExOjFYHz82byRzKr31VgcTOmppYRJO4AKRwDkXiO8kEHGsyhAQ0fJx0pZY84KFbYxtjNgAkEWv68KXkSuz1aPPZdbfHpmeJpvZ+c7pV/cKaapzPcg05UBl4sjsM980UqnHc923ftqmexsfeZzr11xfZtM7ws1fWGao8Vz3Xb/E3MhV0crk3n+Ao/zb7o53bp155uv+qVcILrvp5uym2+ZREdRcZRq6odUsZTCVS6VjzyTW3AylUAil1984mSxoaXyx/DGpznd+TkpjBqxgkKI2M7v3G5ibhLkYbdgG1kJvzpIiGMRA+djzeFcJnA4Nmuymt0/kCpgZt4WolVVoqVeHnp987EsJkbqXym+5sQEsBUy8MFCNxdl61PDdA9Kx4WZsuKXlWtWZ155y4gOc7L8u8fE9WpuBghMZoJmhQP7MUDA9DF6Ud68MqR57Ud5RI4qH+5J45yZvzXb3ymOLAhpk4/k9P7XANqiNTu97mGYnoBdTtcpXL4jmIXR+64EiZbDoGCauj7xWnxhsigyvuCW5dg+xlyiuw7x1gmB8JCZENmac708PIUz6UwBIFNaotWG8haItmlns0nECASlr6OECUTzHiRxgFKTQMIVw7siTPDvJ8/epodBlotrQ68HUqUYmF2DTqS23SFT2owsetSmhNbp0s9z+IjzVfNXiaolTpVCiRVXISgzMjs+efDHatSsRxdLb3xlkil62KzwkLNWpTQyG2T8kKI+fbIhFAuAV+oN4er7e/TwVjEIQ1pYECl1wa2T8icNTz/y9IXdWBjGDGbOjlaEDFFn0ClB6ww0ukZWzVp+ABW9QFNO+SOfS1Wu8E4GNaTF1PdXF7kBSIiGCovVIjgHGEykff7E1HJLZdhttutV2dGO+35DvTw0RWIkZrj4x2FIxCi/fbzPddOH0DWOYTTB0eO7QdxVuYW0qEVFt/PDQd37HDB9jskx2AUg4rIwNSkefb2xPCUBi4Nrkmh2QgEziAtKcjF1Yb9u2sZYEK+a58Zkn/xo2qxAiI+VR9stnzyMRaXVu9pm/pUQRqgTW+jRVptlwcOTZ6R/9EXmZ0GaCVDKozj79N+B4eKbWZ2nieLjAzCynDsw8/kWYeASuoBKfHZ15+qucyM9nUS26uNYxO+LNjYze95/ndj2S3f3heOcG2Jg6358ZLh15qrzvuzoxZIwHDfyhAzN7vxwmoxJx7dQLDCJGcOSJmce/CJMIwztMxKrB3Njsk3+OKHvnLDFNpLVpVKfbwFourgjTwxMP/nHTJUAgMlZpoT+aoMRUmZl46EstkWlDhpU9M3Nm8h+/EIUISKFgY8Zf+l6jNIdYiIwJy5KVDY2fnvzeHzS0GhGUyUyeeP78pl54eWbjwS/Vn7t/ZP9DSOWIPRVfqnNcKxsiMlYhBK4cfbHy+rPz30OGmQGjk6cmHvgDAVHIrQIwWQMaf+C/nie40aiapagQt53zvtQhYe28sfRGBlZUW8GtEyURaQKByLJGJlioNnhetSkY2praSwT2KMzhChGs4Au1IYquLkQEqzG14nR2jCAKYjJqYw4wkFDeMRgm1lTioZWkBBATkYG2VhEqwOS9YUu1iw7fXa0SKwr+hQarLO2lbMoVEzbG1vBtJmriTxfYKQYQOlc362anbX2DGG/ogFWKkr5YSEEksGFoOcxM1Jawy3ziYKOqqFGbTQuDg9TySHr+B6bmVy3XiL8cwFr8NG82n/tS72vhfomac93kqFksFi/80EtLHFAs9uKHtpjouQhmznqWC/+4pGW5uH0hr+yySXTjCzkI2+PKHysKLAKjElROTA4GcG2C2rOsFlqsmK6gKbIrMHENvU54eeTgXz76pZeHXn7n9nf/3G0/35fthzYM56sSaKxwFFrWTtUQBGSIRBWkogQWEuYrAGErZGMRCPe//N0//eF/G5sbNib2zX1fO3Tm0Oc/8Ku7+3azXqXc7WHBulHSWMIZj1RVFbU6UCMTc7EkqwuIqV6GuDawzjF9AYJ7nv7KXz3+F77W4jZGajyTfm3s5f/0rf/w6x/9j9evuZ4UV6HACp9anHibru2/81+DLOAmHv/y9P5H++7+P5L9e6DkT702/M3f49IE6K0dFLmEd99wukDueeorf/HoFwPUjTEKEhLHEjfe0OyJ3/3ubx8ae61lt7vq5rxG/p6V37YqqSoMoXzicAD1unfa7t25d/1S7iOf73jb3V7Xdq97W2n4qMz9uKhSWn2dwJd25gD84ysP/tUT/12tMzxfQEwKgXo2dmrq+P/73d8bq4ydw5ZdVdPHRPT5b5zU1kK0P297N8pAL3h8SJ3FZGdGJp7+GhAAiBc39t7wKVAMQH361Zln7/eUmqec/WcpHpEFp7zlVaESgPHq+L2P31NDOa5xpbMEkmrcxPYNP/fXT97zv77vf2NlpVXvORHSxjqVsH6FDITAMLbJ16DiWthWFMTgBUX3KtKQeI1ijJAaGarimhU+RCA2KsIstf0Pz67b7XUMqAAkBAKbqZfu1/FBGAIRJEyJoUVvYKPYoxH6VmkI3IZfy5joBxVVmc8xC2/7rQcsAoAfHf7RkfHXYl5Mz0/eHTfx7+7/zl3XfGB37y6snrEVNTEXF7D11uxM9W8z2V4iBKWp6vBrwemD5NfYGFWidAGJTNNNTv6czM2AhKBhoQ7yvWqS4ZtDJFqe1eoMgTSdp3gWzWBkvSJzY4inbSavaiZ+eI8YAyip0ZDqw9W9ns3wS25unJNpk8q7efHZUo1aL2lpmlzAzJTKayqrDZ5TFl9mJ8n5QkyZDkpkQz4+AiMou9nJy0aXf2mAFVJEVaX60P4fgIRgVEPX9GJ0CSkIM/XJRw7+YHfvrtWSVwxVGBWHfF/Xe/9VduedPE9IoYE/Vz38o7GHvqgjR3yq52/7dOGmn1FxYALx7OFHxr/xf3lOCFagfjw2cPevxPpvgjoCg93Qw39ae+JrBGRu/VTx1n8BcaHAqB557NTX/2N60439d/+fCi8i9aOFNHrG1E4/f/qeX0tse3vvh/+dttY0hAeLil+pDh2Yffa+0uGnMltu6f3wrzSEIiEon/j6r+HYS8Kx4p2/kL3mYwgCMMBmdt9949/5gg1jyiv/Nl8aYIUK7fXxw4eGX2YbUouDzh/hNIynjj/5ufr/1BHrWCUNaERUM8XeT/5mav1tDTb/kEmBjJfN7PqwzfecvPdXaXrYeBlOds4/bDLryFgKhNRIUEeSk12m5QCJpxWsEIpnTAuBCiULECs2xaneC5CdcLKTFIGX5GTPOeKMgAG8wsb01tuGvvE7c2eO9jBzoqcBTIl3rKvoCy6WivVdYxLFBoikOjRopA72Lo+OuERKVxXAc0efL/nT1DRNzs8CZ9iemTx9bHJw9UwrCUgzb/9sav1tAo0y1MOXIcz4hXpdWzRVVHURMWRzD6uGVEjD7gaGlKBufhYQEphKVHa7YJaEEVY7u4VT15oRDFUIESk3oo0akfE2TMKw1INjxe73/nzdr1ZOHwyD2qFfmor9EJhURyzb37wpVxoqD+7ny+iWvkTAIji4l0/tI2rWTOqFRVwtqB4dPbJqPgYRynbldr8PAIdMCPPJmUQRNYKDAMqLYi+sQmClkHghajkx76mKNjKkJFA+l89hgV9DieYpZFsI3BD1vECDN2M+zarZJMTr2pIsDMwefrrFCqN4YY2wMfk+k8gi4v1CZfiQTp4Cm8u2C79UxjvN1kqnp07RkvcdSv6piZOrJq9EuHNDyGLVMBGB+nRt7Dic7+X7THYgpEG5pB4zckQqNSmPAna+n42XpoidRqNSfVBI59+g9kN55OX68OvpgV1ecXOzYoI4lcj3lwefk2CWbVahAMXza5RjtnMteUmNJIfOHdlLfhXmLbgrnKpOjZUneWkEfGHKyZnJIUXYdOjye0U5limSjTVuB640dPpbv+tef1zFcq4re+PduZs+QHQpad8I4rGlo3tP/uUvAgakEA1MrPcjn0+vvzXMvQPgjx0jv64tTHwAzbzy8PR3/zCxcc/an/19kxoIy/YBpZh1I4O1saPJvj0h4Gy2W5KZeHE94IXzKvXJyvED9kJG75sYWDO16cDVlu7tBtFcbTaA82gVkg0JGpblNS32ytDL5Vd+mFEHBDp+bOoHf1SfepWlqqBLx4JCRCTVMqpHSAkkQeCw+dZE7+ZmLy4Npqef+55xdVrgtYIS2Ggwdqw2fiqVGkDUXkogSqWZ0uCzyb49Ib+RSWZctjdW7EdEEES1kdfd6BFrVMGXDVqXTDZWKmUXFX0vdW0rfiVw/mp5sSSI2KrCTPBEz7b4wDW+c0og9mJA/YUf0OQpsNVLeFWAmJktjCUyGvMKN/+kiXdpwwVQOvZM/cQLZDh0kLXeLzlSjpl4sum3UfHd9IinQfnYC5BamAZtYlmvb4vX0Y9GLuHc4AumMnc2BfdbA1i+8wN1tJxJdupUdZVwpTI5rEGZQp4pqNexbuBTvxO/8eOB8UR8IcMO7PxL6vXR+ToLFRXhvms6dry7Ub9HkMrks98mv3x2rFC8DpfrTl33oVhxkzZSqv2p49Xh1421walD/tTJSNPZRGL9bpNtdP6RSvXYc6zuMnuiL5ka0tZk3SW8uQQKXF10dfqmEnMwfqo6ciQ5cHPUs0FdrLBpzSd+a2bX+yYf/qIOvUbGUJRwrpcOzw12f0idbOH6D5p4JyBQIqLyyRfqR/ZatrI4bUZ7rv1o9/Z3245+5TipgBhSnXjy73j6DAy72dG50wcLxS0KkNrixtttIidQBtUnT9aHXrPMDcrIt5rEwnJy90K/fBD4bpWABWJTGZ3cex/UBxGpCwPlSvGOnR8a+Jn/Gt99Z+AUai+9rAz9CqLo2Zjb9X6EJMkgqD/1/Le5On2u/QLZVKdX2AgTD6VSdfSVU9/+7erTX7ckSmQDv3psL9QxAcTprk3kJcLFKA3t57lRc9kN2dVK+mmU8q1SpFBBYr3K/gcn996r5JRsWKsFOIXY3Lqej/8Gb73FSX0l7o9VnKDj2rtsdp0CREyE6sjB8quPG7J6ofoLMAgKCXxjrcSTpERqiLk2uM9VRptPF73n6ldef8o4X5Uusyq8SkvsSdUovCAY/8cvjD/yR1qfjjhPlUlJVTnV3fne/1kSuR+jEzad740SVRTX5Hd/sMWVLFMvfJvmxg3JhQEQGljJ/rf1feQ3Ch/6Zd8mScUwgomh6vArzacL68CC0kht8JCyUX6DkqE2sC6RxApL8RheUJl55C/OfPV/Lw8+HQV0GuwZqbU3JDbeoOJaM1bO+pJzf3kjbXBh9weosrLAF5fe/d5YcbM2PO718ddKBx+NhUWwC783BN7c6RcmnvxK5dRzSi7c3ylsfs/HvY3XBeqTMvuV0tHnI3LxRpVs5cwhNz0EYo24ZbQNrMuBrbAg2SPyX3v69L2fH3v0CyqVMIDOKsSJxNqd7g2SOVXPsVrnW0J1YFWn2Z6O6z8WcteGEJ/a9yBNDjHBndWMJByl1/5p5Fu/e+qr/75+Zj8RKMzVMpnk5psdWAEmVz72vESx2ogbuHz0WVMvYzVySK5SYHGYogTS0PnjebHK1NQP/nRy79dCYsiotVq60zGfk1Rhoc2ii/QsRV0F9azrqhNJ7nhnsnsnhV3nQMHsydJLDzIjIKNnsclGqZDGs8w8c7J08oXQijJQgEy+V8kTUsDUZkelNjdvZWmtMjaIVUtMukrFlWo8nbrpQ4FNS5ggymTFlQ4/KVpp8kQpm8XcWAAQqIgKSAJS5wU+gvI83KCwVuYDgWh0swGCuqoLUsXCDR8FeY0Nops68D0ZO8JQkoCdIPQzy+Ii5ohUGSbSsgoATIaYwzD4gjj6vFtndcaqcjesXlayqgmg+Zs+HRu4fvLh/4Gpk07h2CQGthHHmozsFJTPbpChNsXpIiQQYlWH6lxQqzaMKAJRtn9XOZVj8hK9W9DSKtavTrnAz+y4NbH2hkZPHHKVqdnDz5hMLxq8o+rqPDcRRvaaQWhIPXB+rHtDet0ebbHjnaurCNGbrsbcrhKiwqI61dVykCJQJQHlrv9sasPbqyf2udK4yfVlNt8GtU37WaeGSQNpNv9QBSg5cNO6n/8iAUQk9ZETf/tbtbETmW2RnxXqOrbcaT/XS7CJNTsVAnAoympTpymoxga2E8WjdksAbGbgo79KiFoigk1lcO/I3/2mhWsReZTZ/gEvuz7Vvy3Wuys0zMLAXzB6jMRXa/BWBpaevdO5WDeSgqgeBO5cm3mlFZdmYWiZYAF4hU1eYVPrLkwVIBU3Vzn5KiPqqNZ4cvViGRQz4cHiZ9V4pWMvFN9RAeJQUiKy8fTaG1tdCQpSV/NPHDJqwiStZhGJ8eKmsKX13mr5UxLtGLSZiJXu25Xu24UGuEM3oKtPVY48ZyLOorO1wGpKMV4OqlbASXpeG4guiu5rGRcXpnNWrRCREBFQOfZc7fR+5tYGNbS4qkiE2dQHn68Pv0rEykStu0giAokygaonX6qeOEBmCb2nxEHDDnbncGgokZKAhCDT+77jTh00hujNR7aydGDNN4Pic/Gw0nKpdQkEOiftWMjwu6JeFyUm57u50XN+aoD65LGxh/7Mq5VBpOf3OCgx2JjZyZFH/tzVRs8JGUMISsMjj37RVGdoKbGGqLEEnXN1CCCwqk4fuH/qB1+y6kdH63yOTWNpeBXxthxVSARSX/zp2qSBxXytnVp4JX8mcsHQkkBFIEEwVZ2IWMwa/htDPBfMRl09VwxaRGT9ysj9/3fh3VOZne/jWGEeK/5cafDp8Yf+TE/uN8ayc+SXtDaljdyNFoI+1uoYu7pl9g/90/DfU/G9v5Do2R5xkEbip1oZenniB3+iR/Yats6p+rPn/LaGmW+0OsNQDspSG4eaeS61MHu9VvLPvDp74PvlQ/9k/DmimDZS41WdVifUJMI0QNUyudpqYYt89X/tb//9k4OPejYW9jo+DxRUwCBNmVRXumuRH4eISkFpbG5kyUkmpKSWuC/bb+FJK7croR7UR2bPKC0lmKL1uvzie/7tz9760411HD3x3/8XDL9K3Ar9cyJbRMRxzPbviG+4zuvogTo3NVwbOhQMvWJqVTUxpUDANp3jZE7VtGjwqL+zqMr0KevXHSy5mssU42uv8Xp32HReQTI3GQwdqp4+QOVxMglAVZkyWU4VIOZ8iEe95M8MUTxnOgqkZp4Vm1Qgrjqn5Qnya8xeIxseAmKFM54p9IRQY0CIZXpI69UVfD8VUA2yXet//k9s57aLk1hh1YCWgpnZyelFdehKSmosGSW3VF2kJKKDk4OLin1D9w8bYvEubcr5ouEIxGTgy6kXKydeLId5cBrWJBtYEjiArarMTrqZcW7c3ny/SQgAJhswszgylioz9UOPVQ89xiQAVJlIiQ2ZWJjQQhTo3FQwM9mspJazjBIlIraoTrvyeKviVKiSEhhsycaiRsLRZLIjhVSD0UECSEXCJCZikF0VK37pPaEp8inDa+TqUqs8C/Nkl5OtoEowZNFo99Gk06RoElcQVY0ukgwoM4OjfDKChr5NR0wqHB2lLAZnEUISBGGJjobUoMQQtcZAAUMtVTeN6E1AUAKreUNfnoIExlu0IY/aOCIsyydqUl2GzRLBzAwoqwlnz8HwKu0N7TLWouFuoPPs6ujilrglOtYU2pdhm6MtMnJeJDQfRBWgqH230jlz/Rq7Vml6IrRlJnQB96rMn9LqHLjQHpkXqfKWsjHC4t4a0uQmbTjtCQBjldLd2m3l2qMNrPZoA6s92sBqT0F7tIHVHm1gtUcbWO3RHm1gtcdbY1gCRJyTgIXRQpb2luh6Q1AnTlq8gAoRceSUVELv82Xg2b5qR0gxJyEX5iJgAdSb6d2Q32g8AwW9ddooKYGU/aBeSGSjV4EAxE1hHSQgstRG1IrOP8ACIeF0QSNCqBbMqch0babu6kwsEevSW2k5nErGyya9eJSCp35QmQpz5Vpy7tpdx1YEWIg4ma1J5IlNK5fJ/w9wH1qtiU/UkAAAAABJRU5ErkJggg==" alt="Pražské služby"><h1 id="title">Správa budov PS</h1><button id="menu" aria-label="Načíst data znovu" title="Načíst data znovu">⟳</button></header>
+<main id="app"></main>
+<nav class="tabs" id="tabs"></nav>
+<div id="lightbox"><img alt=""></div><div id="toast"></div>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileGal" accept="image/*" multiple hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+'use strict';
+/* ---------- spojení se serverem (Apps Script) ---------- */
+const api = new Proxy({}, { get: (_, fn) => (...args) => new Promise((ok, ko) =>
+  google.script.run.withSuccessHandler(ok).withFailureHandler(e => ko(new Error(e && e.message ? e.message.replace(/^Error:\s*/, '') : String(e))))[fn](...args)) });
+let DB;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+async function put(table, rec) { // uloží záznam do tabulky a doplní auditní pole
+  try { Object.assign(rec, await api.saveRecord(table, rec)); } catch (e) { toast('Uložení se nepodařilo: ' + e.message); throw e; }
+}
+async function drop(table, rec) {
+  try { await api.deleteRecord(table, rec.id); } catch (e) { toast(e.message); throw e; }
+  DB[table] = DB[table].filter(x => x !== rec);
+}
+const canDelete = (table, rec) => DB.user.admin || (table === 'defects' && rec.createdBy === DB.user.email);
+
+/* ---------- pomocné ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const enc = encodeURIComponent, dec = decodeURIComponent;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2500); };
+const fmtDate = d => d ? new Date(d).toLocaleDateString('cs-CZ') : '';
+const by = (arr, k) => arr.find(x => x.id === k);
+const SEV = ['nízká', 'střední', 'vysoká', 'havárie'];
+const STAT = ['nová', 'řeší se', 'vyřešeno'];
+const pillCls = s => s === 'řeší se' ? 'řeší' : s;
+const isOpen = d => d.kind !== 'fasada' && d.status !== 'vyřešeno';
+const pill = (t) => `<span class="pill ${pillCls(t)}">${esc(t)}</span>`;
+const kv = (pairs) => { const rows = pairs.filter(p => p[1]); return rows.length ? `<dl>${rows.map(([k, v, raw]) => `<dt>${k}</dt><dd>${raw ? v : esc(v)}</dd>`).join('')}</dl>` : '<span class="mut">Bez dalších údajů</span>'; };
+const tel = p => p ? `<a href="tel:${esc(p)}">${esc(p)}</a>` : '';
+const mail = e => e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : '';
+const nav = u => u ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${u[0]},${u[1]}" target="_blank" rel="noopener">Navigovat</a>` : '';
+
+/* ---------- fotky ---------- */
+const photoCache = new Map();
+function photoUrl(id) {
+  if (!photoCache.has(id)) photoCache.set(id, api.getPhoto(id).catch(() => { photoCache.delete(id); return ''; }));
+  return photoCache.get(id);
+}
+async function hydratePhotos() {
+  document.querySelectorAll('img[data-photo]').forEach(async img => {
+    img.src = await photoUrl(img.dataset.photo);
+    img.onclick = () => { $('#lightbox img').src = img.src; $('#lightbox').classList.add('on'); };
+  });
+}
+$('#lightbox').onclick = () => $('#lightbox').classList.remove('on');
+async function shrink(file, max = 1280, q = .7) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
+  if (!bmp) return file;
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', q));
+}
+const blobToDataUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+function pickPhotos(kind) { // nahraje vybrané fotky na Disk, vrací Promise<id[]>
+  return new Promise(res => {
+    const inp = $(kind === 'cam' ? '#fileCam' : '#fileGal'); inp.value = '';
+    inp.onchange = async () => {
+      const ids = [];
+      for (const f of inp.files) {
+        toast('Nahrávám fotografii…');
+        try { ids.push(await api.uploadPhoto(await blobToDataUrl(await shrink(f)))); }
+        catch (e) { toast('Fotografii se nepodařilo nahrát: ' + e.message); }
+      }
+      if (ids.length) toast('Fotografie nahrána');
+      res(ids);
+    };
+    inp.click();
+  });
+}
+const photoGrid = (ids, removable) => ids.length ? `<div class="photos">${ids.map(id => `<div class="ph"><img data-photo="${id}" alt="Fotografie">${removable ? `<button type="button" class="x" data-rm="${id}">×</button>` : ''}</div>`).join('')}</div>` : '';
+const getGps = () => new Promise(r => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => r([+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)]), () => r(null), { timeout: 6000, enableHighAccuracy: true }) : r(null));
+
+/* ---------- definice formulářů ---------- */
+const FORMS = {
+  areas: { label: 'Areál', list: 'areas', fields: [['name', 'Název', 'text', 1], ['short', 'Zkratka'], ['street', 'Ulice'], ['center', 'Středisko'], ['phone', 'Telefon', 'tel'], ['email', 'E-mail správce', 'email'], ['gps', 'GPS (lat, lon)', 'gps'], ['note', 'Poznámka', 'area']] },
+  buildings: { label: 'Budova', list: 'buildings', fields: [['name', 'Název', 'text', 1], ['number', 'Číslo / zkratka'], ['center', 'Středisko'], ['floorsCount', 'Počet pater', 'number'], ['condition', 'Stav budovy'], ['manager', 'Správce'], ['phone', 'Telefon správce', 'tel'], ['gps', 'GPS (lat, lon)', 'gps'], ['docs', 'Odkaz na dokumentaci', 'url'], ['note', 'Poznámka', 'area']] },
+  equipment: { label: 'Vybavení', list: 'equipment', fields: [['name', 'Název', 'text', 1], ['category', 'Kategorie', 'cat'], ['sub', 'Druh / podkategorie'], ['inv', 'Inventární číslo'], ['maker', 'Výrobce'], ['model', 'Model / typ'], ['serial', 'Sériové / výrobní číslo'], ['year', 'Rok výroby', 'number'], ['status', 'Stav'], ['place', 'Umístění'], ['checkDue', 'Termín kontroly', 'date'], ['owner', 'Odpovědná osoba'], ['note', 'Poznámka', 'area']] },
+};
+const parseGps = s => { const m = String(s).match(/(-?\d+[.,]\d+)\s*[,;\s]\s*(-?\d+[.,]\d+)/); return m ? [+m[1].replace(',', '.'), +m[2].replace(',', '.')] : null; };
+
+/* ---------- vykreslování ---------- */
+const view = { title: 'Správa budov PS', html: '', after: null, back: null };
+const TABS = [['#/', '🏠', 'Přehled'], ['#/areas', '🏭', 'Areály'], ['#/equipment', '🛠', 'Vybavení'], ['#/defects', '⚠️', 'Závady'], ['#/map', '🗺', 'Mapa'], ['#/more', '☰', 'Více']];
+
+const areaBuildings = a => DB.buildings.filter(b => b.area === a);
+const areaOf = id => by(DB.areas, id);
+const bName = b => b ? b.name : '';
+const eqCount = bId => DB.equipment.filter(e => e.building === bId).length;
+const dfCount = bId => DB.defects.filter(d => d.building === bId && isOpen(d)).length;
+
+const routes = {
+  '': home, areas: areasList, area: areaPage, building: buildingPage, equipment: equipList, eq: eqPage,
+  defects: defectList, defect: defectPage, map: mapPage, form: formPage, newdef: newDefect, more: morePage, contacts: contactsPage, assets: assetsPage,
+};
+
+function home() {
+  const open = DB.defects.filter(isOpen), crit = open.filter(d => ['vysoká', 'havárie'].includes(d.severity));
+  const soon = DB.equipment.filter(e => e.checkDue && e.checkDue <= new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));
+  const latest = [...DB.defects].sort((a, b) => (b.created || '').localeCompare(a.created || '')).slice(0, 5);
+  return { title: 'Přehled', html: `
+    <div class="kpis">
+      <a class="kpi" href="#/areas"><b>${DB.areas.length}</b><small>areálů · ${DB.buildings.length} budov</small></a>
+      <a class="kpi" href="#/equipment"><b>${DB.equipment.length}</b><small>zařízení</small></a>
+      <a class="kpi" href="#/defects?f=open"><b>${open.length}</b><small>otevřených závad</small></a>
+      <a class="kpi" href="#/defects?f=crit"><b style="color:var(--bad)">${crit.length}</b><small>vysoká / havárie</small></a>
+      ${soon.length ? `<a class="kpi" href="#/equipment?f=due"><b style="color:var(--warn)">${soon.length}</b><small>kontrol do 30 dnů</small></a>` : ''}
+    </div>
+    <input id="gs" type="search" placeholder="Hledat areál, budovu, zařízení…" autocomplete="off"><div id="gres" style="margin-top:10px"></div>
+    <h2><span>Poslední záznamy</span></h2>${latest.length ? latest.map(defRow).join('') : '<div class="empty">Zatím žádné záznamy</div>'}
+    <a class="fab" href="#/newdef">📷 Nahlásit závadu</a>`,
+    after() {
+      $('#gs').oninput = e => {
+        const q = norm(e.target.value); if (q.length < 2) { $('#gres').innerHTML = ''; return; }
+        const hit = [];
+        DB.areas.filter(a => norm(a.name + a.street).includes(q)).forEach(a => hit.push(['🏭', a.name, a.street, `#/area/${enc(a.id)}`]));
+        DB.buildings.filter(b => norm(b.name + b.number).includes(q)).slice(0, 15).forEach(b => hit.push(['🏢', b.name, b.area, `#/building/${enc(b.id)}`]));
+        DB.equipment.filter(x => norm([x.name, x.inv, x.serial, x.maker, x.category].join(' ')).includes(q)).slice(0, 15).forEach(x => hit.push(['🛠', x.name, x.building, `#/eq/${enc(x.id)}`]));
+        $('#gres').innerHTML = hit.length ? hit.map(([i, t, s, h]) => `<a class="card row" href="${h}"><span>${i}</span><span class="t"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="chev">›</span></a>`).join('') : '<div class="empty">Nic nenalezeno</div>';
+      };
+    } };
+}
+
+function areasList() {
+  return { title: 'Areály', html: `<div class="list">${DB.areas.map(a => {
+    const n = areaBuildings(a.id).length, d = DB.defects.filter(x => x.area === a.id && isOpen(x)).length;
+    return `<a class="card row" href="#/area/${enc(a.id)}"><span class="t"><b>${esc(a.name)}</b><small>${esc(a.street)} · ${n} budov</small></span>${d ? pill(d + ' závad').replace('pill', 'pill vysoká') : ''}<span class="chev">›</span></a>`;
+  }).join('')}</div><a class="fab" href="#/form/areas/new">＋ Areál</a>` };
+}
+
+function areaPage(id) {
+  const a = by(DB.areas, id); if (!a) return notFound();
+  const bs = areaBuildings(id), df = DB.defects.filter(d => d.area === id);
+  return { title: a.name, back: '#/areas', html: `
+    ${a.gps || bs.some(b => b.gps) ? '<div class="minimap" id="mm"></div>' : ''}
+    <div class="card">${kv([['Adresa', a.street], ['Středisko', a.center], ['Správce', tel(a.phone) + (a.phone && a.email ? ' · ' : '') + mail(a.email), 1], ['Poloha', nav(a.gps), 1], ['Poznámka', a.note]])}
+    <div class="btns"><a class="btn sec sm" href="#/form/areas/${enc(id)}">Upravit</a><a class="btn sm" href="#/newdef?area=${enc(id)}">📷 Závada</a></div></div>
+    <h2><span>Budovy (${bs.length})</span><a class="btn sec sm" href="#/form/buildings/new?area=${enc(id)}">＋ Budova</a></h2>
+    <div class="list">${bs.map(b => `<a class="card row" href="#/building/${enc(b.id)}"><span class="t"><b>${esc(b.name)}</b><small>${eqCount(b.id)} zařízení${b.number ? ' · č. ' + esc(b.number) : ''}</small></span>${dfCount(b.id) ? pill(dfCount(b.id) + ' závad').replace('pill', 'pill vysoká') : ''}<span class="chev">›</span></a>`).join('') || '<div class="empty">Žádné budovy</div>'}</div>
+    <h2><span>Závady a prohlídky (${df.length})</span></h2>${df.map(defRow).join('') || '<div class="empty">Žádné záznamy</div>'}`,
+    after() { miniMap('mm', a, bs); } };
+}
+
+function buildingPage(id) {
+  const b = by(DB.buildings, id); if (!b) return notFound();
+  const a = areaOf(b.area), fl = DB.floors.filter(f => f.building === id), eq = DB.equipment.filter(e => e.building === id), df = DB.defects.filter(d => d.building === id);
+  return { title: b.name, back: `#/area/${enc(b.area)}`, html: `
+    <div class="crumbs"><a href="#/area/${enc(b.area)}">${esc(a ? a.name : b.area)}</a></div>
+    <div class="card">${kv([['Číslo / zkratka', b.number], ['Středisko', b.center], ['Počet pater', b.floorsCount], ['Stav', b.condition], ['Správce', b.manager], ['Telefon', tel(b.phone), 1], ['Poloha', nav(b.gps), 1], ['Dokumentace', b.docs ? `<a href="${esc(b.docs)}" target="_blank" rel="noopener">Otevřít</a>` : '', 1], ['Poznámka', b.note]])}
+    <div class="btns"><a class="btn sec sm" href="#/form/buildings/${enc(id)}">Upravit</a><a class="btn sm" href="#/newdef?building=${enc(id)}">📷 Závada</a></div></div>
+    ${fl.length ? `<h2><span>Podlaží</span></h2><div class="card">${fl.map(f => `<span class="pill" style="margin:2px">${esc(f.code)}${f.desc && f.desc !== f.code ? ' · ' + esc(f.desc) : ''}</span>`).join('')}</div>` : ''}
+    <h2><span>Vybavení (${eq.length})</span><a class="btn sec sm" href="#/form/equipment/new?building=${enc(id)}">＋ Přidat</a></h2>
+    ${eq.map(eqRow).join('') || '<div class="empty">Žádné vybavení</div>'}
+    <h2><span>Závady a prohlídky (${df.length})</span></h2>${df.map(defRow).join('') || '<div class="empty">Žádné záznamy</div>'}` };
+}
+
+const eqRow = e => `<a class="card row" href="#/eq/${enc(e.id)}"><span class="t"><b>${esc(e.name)}</b><small>${esc([e.category, e.inv].filter(Boolean).join(' · '))}</small></span><span class="chev">›</span></a>`;
+
+function equipList(_, q) {
+  const f = q.get('f') || '', cat = q.get('c') || '', s = q.get('q') || '';
+  const cats = [...new Set(DB.equipment.map(e => e.category).filter(Boolean))].sort();
+  const lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const list = DB.equipment.filter(e => (!cat || e.category === cat) && (f !== 'due' || (e.checkDue && e.checkDue <= lim)) && (!s || norm([e.name, e.inv, e.serial, e.maker, e.building].join(' ')).includes(norm(s))));
+  return { title: 'Vybavení', html: `<input id="q" type="search" placeholder="Hledat (název, inv. č., výrobce…)" value="${esc(s)}">
+    <div class="chips"><button class="${!cat ? 'on' : ''}" data-c="">Vše</button>${cats.map(c => `<button class="${cat === c ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="mut" style="margin-bottom:8px">${list.length} položek</div>
+    ${list.map(e => `<a class="card row" href="#/eq/${enc(e.id)}"><span class="t"><b>${esc(e.name)}</b><small>${esc([e.building, e.category].filter(Boolean).join(' · '))}</small></span><span class="chev">›</span></a>`).join('') || '<div class="empty">Nic nenalezeno</div>'}
+    <a class="fab" href="#/form/equipment/new">＋ Vybavení</a>`,
+    after() {
+      const go = (c, s2) => { const p = new URLSearchParams(); if (c) p.set('c', c); if (s2) p.set('q', s2); if (f) p.set('f', f); location.hash = '#/equipment' + (p.toString() ? '?' + p : ''); };
+      document.querySelectorAll('.chips button').forEach(b => b.onclick = () => go(b.dataset.c, $('#q').value));
+      $('#q').onchange = () => go(cat, $('#q').value);
+    } };
+}
+
+function eqPage(id) {
+  const e = by(DB.equipment, id); if (!e) return notFound();
+  const b = by(DB.buildings, e.building), photos = e.photos || [], df = DB.defects.filter(d => d.equipment === id);
+  return { title: e.name, back: b ? `#/building/${enc(b.id)}` : '#/equipment', html: `
+    <div class="crumbs">${b ? `<a href="#/area/${enc(b.area)}">${esc(b.area)}</a> › <a href="#/building/${enc(b.id)}">${esc(b.name)}</a>` : ''}</div>
+    <div class="card">${kv([['Kategorie', e.category], ['Druh', e.sub], ['Inventární č.', e.inv], ['Výrobce', e.maker], ['Model / typ', e.model], ['Sériové č.', e.serial], ['Rok výroby', e.year], ['Stav', e.status], ['Umístění', [e.place, e.floor && e.floor.replace(e.building + ' - ', '')].filter(Boolean).join(' · ')], ['Poslední kontrola', fmtDate(e.checkDate)], ['Termín kontroly', fmtDate(e.checkDue)], ['Odpovědná osoba', e.owner], ['Poznámka', e.note]])}
+    ${photoGrid(photos, true)}
+    <div class="btns"><button class="btn sm" id="pcam">📷 Vyfotit</button><button class="btn sec sm" id="pgal">Z galerie</button><a class="btn sec sm" href="#/form/equipment/${enc(id)}">Upravit</a><a class="btn sm" style="background:var(--acc);border-color:var(--acc)" href="#/newdef?equipment=${enc(id)}">⚠️ Závada</a></div></div>
+    ${e.inv ? '<div id="asset"></div>' : ''}
+    <h2><span>Závady (${df.length})</span></h2>${df.map(defRow).join('') || '<div class="empty">Bez závad</div>'}`,
+    after() {
+      if (e.inv) api.assetByInv(e.inv).then(r => { if ($('#asset') && r.length) $('#asset').innerHTML = '<h2><span>Účetní majetek</span></h2>' + r.map(assetCard).join(''); }).catch(() => {});
+      const add = async k => { const ids = await pickPhotos(k); if (!ids.length) return; e.photos = (e.photos || []).concat(ids); await put('equipment', e); render(); };
+      $('#pcam').onclick = () => add('cam'); $('#pgal').onclick = () => add('gal');
+      document.querySelectorAll('[data-rm]').forEach(x => x.onclick = async () => { if (!confirm('Smazat fotografii?')) return; e.photos = e.photos.filter(p => p !== x.dataset.rm); await put('equipment', e); api.deletePhoto(x.dataset.rm); render(); });
+    } };
+}
+
+const defRow = d => { const b = by(DB.buildings, d.building), e = d.equipment && by(DB.equipment, d.equipment);
+  return `<a class="card row" href="#/defect/${enc(d.id)}"><span class="t"><b>${esc(d.kind === 'fasada' ? (d.damage || d.desc || d.title) : d.title)}</b><small>${esc([e && e.name, b ? b.name : d.area, fmtDate(d.created)].filter(Boolean).join(' · '))}</small></span>${d.kind === 'fasada' ? '<span class="pill">fasáda</span>' : pill(d.severity)}${d.kind === 'fasada' ? '' : pill(d.status)}</a>`; };
+
+function defectList(_, q) {
+  const f = q.get('f') || 'open';
+  const flt = { open: isOpen, crit: d => isOpen(d) && ['vysoká', 'havárie'].includes(d.severity), done: d => d.kind !== 'fasada' && d.status === 'vyřešeno', fas: d => d.kind === 'fasada', all: () => true }[f] || (() => true);
+  const list = DB.defects.filter(flt).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+  const chip = (k, t) => `<button class="${f === k ? 'on' : ''}" data-f="${k}">${t}</button>`;
+  return { title: 'Závady', html: `<div class="chips">${chip('open', 'Otevřené')}${chip('crit', 'Vysoká / havárie')}${chip('done', 'Vyřešené')}${chip('fas', 'Prohlídky fasád')}${chip('all', 'Vše')}</div>
+    ${list.map(defRow).join('') || '<div class="empty">Žádné záznamy</div>'}
+    <div class="btns"><button class="btn sec sm" id="csv">Export do CSV</button></div>
+    <a class="fab" href="#/newdef">📷 Nová závada</a>`,
+    after() { document.querySelectorAll('.chips button').forEach(b => b.onclick = () => location.hash = '#/defects?f=' + b.dataset.f); $('#csv').onclick = () => exportCsv(list); } };
+}
+
+function defectPage(id) {
+  const d = by(DB.defects, id); if (!d) return notFound();
+  const b = by(DB.buildings, d.building), e = d.equipment && by(DB.equipment, d.equipment), fas = d.kind === 'fasada';
+  return { title: fas ? 'Prohlídka fasády' : d.title, back: '#/defects', html: `
+    <div class="card">${fas ? '' : `<div style="margin-bottom:10px">${pill(d.severity)} ${pill(d.status)}</div>`}
+    ${kv([['Areál', d.area], ['Budova', b ? b.name : '', 0], ['Zařízení', e ? e.name : ''], ['Popis', d.desc], ['Poškození', d.damage], ['Druh opravy', d.repairType], ['Termín opravy', fmtDate(d.repairDue)], ['Termín prohlídky', fmtDate(d.inspectionDate)], ['Závěrečná zpráva', d.report], ['Nahlášeno', fmtDate(d.created) + (d.reporter ? ' · ' + d.reporter : '')], ['Poloha', nav(d.gps), 1]])}
+    ${photoGrid(d.photos || [], true)}
+    <div class="btns"><button class="btn sm" id="pcam">📷 Přidat foto</button><button class="btn sec sm" id="pgal">Z galerie</button></div></div>
+    ${fas ? '' : `<div class="card"><label style="margin-top:0">Stav závady</label><select id="st">${STAT.map(s => `<option ${s === d.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <label>Závažnost</label><select id="sv">${SEV.map(s => `<option ${s === d.severity ? 'selected' : ''}>${s}</option>`).join('')}</select></div>`}
+    <div class="btns">${canDelete('defects', d) ? '<button class="btn bad sm" id="del">Smazat záznam</button>' : ''}${b ? `<a class="btn sec sm" href="#/building/${enc(b.id)}">Otevřít budovu</a>` : ''}</div>`,
+    after() {
+      const add = async k => { const ids = await pickPhotos(k); if (!ids.length) return; d.photos = (d.photos || []).concat(ids); await put('defects', d); render(); };
+      $('#pcam').onclick = () => add('cam'); $('#pgal').onclick = () => add('gal');
+      document.querySelectorAll('[data-rm]').forEach(x => x.onclick = async () => { if (!confirm('Smazat fotografii?')) return; d.photos = d.photos.filter(p => p !== x.dataset.rm); await put('defects', d); api.deletePhoto(x.dataset.rm); render(); });
+      if ($('#st')) { $('#st').onchange = async e2 => { d.status = e2.target.value; if (d.status === 'vyřešeno') d.resolved = new Date().toISOString(); await put('defects', d); toast('Uloženo'); }; $('#sv').onchange = async e2 => { d.severity = e2.target.value; await put('defects', d); toast('Uloženo'); }; }
+      if ($('#del')) $('#del').onclick = async () => { if (!confirm('Opravdu smazat? Smažou se i fotografie.')) return; await drop('defects', d); location.hash = '#/defects'; };
+    } };
+}
+
+function newDefect(_, q) {
+  const draft = { area: q.get('area') || '', building: q.get('building') || '', equipment: q.get('equipment') || '', photos: [] };
+  const eq0 = draft.equipment && by(DB.equipment, draft.equipment);
+  if (eq0) { draft.building = eq0.building; draft.area = eq0.area; }
+  const b0 = draft.building && by(DB.buildings, draft.building); if (b0) draft.area = b0.area;
+  return { title: 'Nová závada', back: '#/defects', html: `<form id="f" class="card">
+    <label style="margin-top:0">Fotografie</label><div id="ph"></div>
+    <div class="btns"><button type="button" class="btn" id="pcam">📷 Vyfotit</button><button type="button" class="btn sec" id="pgal">Z galerie</button></div>
+    <label>Areál</label><select id="area" required><option value="">— vyberte —</option>${DB.areas.map(a => `<option value="${esc(a.id)}" ${a.id === draft.area ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+    <label>Budova</label><select id="bld"></select>
+    <label>Zařízení (nepovinné)</label><select id="eq"></select>
+    <label>Stručný popis závady</label><input id="dtitle" required maxlength="120" placeholder="např. Zatéká do skladu">
+    <label>Podrobnosti</label><textarea id="desc"></textarea>
+    <label>Závažnost</label><select id="sev">${SEV.map(s => `<option ${s === 'střední' ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <label>Nahlásil</label><input id="rep" placeholder="Jméno" value="${esc(DB.user.email)}">
+    <div class="btns"><button class="btn" type="submit">Uložit závadu</button></div><div class="mut" id="gpsmsg"></div></form>`,
+    after() {
+      const fillB = () => { const a = $('#area').value; $('#bld').innerHTML = '<option value="">— celý areál / neurčeno —</option>' + areaBuildings(a).map(b => `<option value="${esc(b.id)}" ${b.id === draft.building ? 'selected' : ''}>${esc(b.name)}</option>`).join(''); fillE(); };
+      const fillE = () => { const b = $('#bld').value; $('#eq').innerHTML = '<option value="">— žádné —</option>' + DB.equipment.filter(e => e.building === b).map(e => `<option value="${esc(e.id)}" ${e.id === draft.equipment ? 'selected' : ''}>${esc(e.name)}</option>`).join(''); };
+      $('#area').onchange = () => { draft.building = draft.equipment = ''; fillB(); }; $('#bld').onchange = () => { draft.equipment = ''; fillE(); };
+      fillB();
+      const draw = () => { $('#ph').innerHTML = photoGrid(draft.photos, true); hydratePhotos(); document.querySelectorAll('[data-rm]').forEach(x => x.onclick = async () => { draft.photos = draft.photos.filter(p => p !== x.dataset.rm); api.deletePhoto(x.dataset.rm); draw(); }); };
+      $('#pcam').onclick = async () => { draft.photos.push(...await pickPhotos('cam')); draw(); }; $('#pgal').onclick = async () => { draft.photos.push(...await pickPhotos('gal')); draw(); };
+      let gps = null; getGps().then(g => { gps = g; $('#gpsmsg') && ($('#gpsmsg').textContent = g ? `📍 Poloha zaznamenána (${g[0]}, ${g[1]})` : ''); });
+      $('#f').onsubmit = async e2 => {
+        e2.preventDefault(); const sb = $('#f button[type=submit]'); sb.disabled = true;
+        const d = { id: 'd' + uid(), kind: 'zavada', area: $('#area').value, building: $('#bld').value, equipment: $('#eq').value, title: $("#dtitle").value.trim(), desc: $('#desc').value.trim(), severity: $('#sev').value, status: 'nová', reporter: $('#rep').value.trim(), created: new Date().toISOString().slice(0, 10), gps, photos: draft.photos };
+        try { await put('defects', d); } catch (e) { sb.disabled = false; return; } DB.defects.push(d); toast('Závada uložena'); location.hash = '#/defect/' + enc(d.id);
+      };
+    } };
+}
+
+function formPage(arg, q) { // arg = "areas/new" nebo "areas/<id>"
+  const [type, ...rest] = arg.split('/'); const id = dec(rest.join('/')), F = FORMS[type]; if (!F) return notFound();
+  const isNew = id === 'new', rec = isNew ? {} : by(DB[F.list], id); if (!rec) return notFound();
+  const cats = [...new Set(DB.equipment.map(e => e.category).filter(Boolean))];
+  const val = (k, t) => t === 'gps' ? (rec.gps ? rec.gps.join(', ') : '') : (rec[k] ?? '');
+  const inp = ([k, l, t = 'text', req]) => `<label>${l}</label>` + (t === 'area' ? `<textarea name="${k}">${esc(val(k))}</textarea>` : t === 'cat' ? `<input name="${k}" list="cats" value="${esc(val(k))}"><datalist id="cats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>` : `<input name="${k}" type="${t === 'gps' ? 'text' : t}" value="${esc(val(k, t))}" ${req ? 'required' : ''} ${t === 'gps' ? 'placeholder="50.0833, 14.4167"' : ''}>`);
+  return { title: (isNew ? 'Nový: ' : 'Upravit: ') + F.label.toLowerCase(), back: 'javascript:history.back()', html: `<form id="f" class="card">${F.fields.map(inp).join('')}
+    ${type === 'areas' ? '' : `<label>${type === 'buildings' ? 'Areál' : 'Budova'}</label><select name="__parent">${(type === 'buildings' ? DB.areas : DB.buildings).map(p => `<option value="${esc(p.id)}" ${(type === 'buildings' ? (rec.area || q.get('area')) : (rec.building || q.get('building'))) === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`}
+    <div class="btns"><button class="btn" type="submit">Uložit</button>${type === 'buildings' || type === 'equipment' ? `<button type="button" class="btn sec" id="gpsb">📍 Moje poloha</button>` : ''}${isNew || !canDelete(type, rec) ? '' : '<button type="button" class="btn bad" id="del">Smazat</button>'}</div></form>`,
+    after() {
+      const f = $('#f');
+      const g = $('#gpsb'); if (g && f.elements.gps) g.onclick = async () => { const p = await getGps(); if (p) f.elements.gps.value = p.join(', '); else toast('Polohu se nepodařilo zjistit'); }; else if (g) g.remove();
+      f.onsubmit = async e => {
+        e.preventDefault(); const o = isNew ? { id: type === 'areas' ? '' : 'n' + uid() } : rec;
+        F.fields.forEach(([k, , t]) => { const v = f.elements[k].value.trim(); if (t === 'gps') o.gps = parseGps(v); else o[k] = v; });
+        if (type === 'areas') { if (isNew) o.id = o.name; if (isNew && by(DB.areas, o.id)) return toast('Areál s tímto názvem už existuje'); }
+        if (type === 'buildings') { o.area = f.elements.__parent.value; if (isNew) o.id = o.area + ' - ' + o.name; }
+        if (type === 'equipment') { o.building = f.elements.__parent.value; const b = by(DB.buildings, o.building); o.area = b ? b.area : ''; }
+        await put(F.list, o); if (isNew) DB[F.list].push(o); toast('Uloženo');
+        location.hash = type === 'areas' ? `#/area/${enc(o.id)}` : type === 'buildings' ? `#/building/${enc(o.id)}` : `#/eq/${enc(o.id)}`;
+      };
+      const d = $('#del'); if (d) d.onclick = async () => {
+        if (!confirm('Opravdu smazat? Navázané záznamy zůstanou bez nadřazené položky.')) return;
+        await drop(F.list, rec); location.hash = '#/' + (type === 'areas' ? 'areas' : 'equipment');
+      };
+    } };
+}
+
+/* ---------- Více, Kontakty, Majetek ---------- */
+function morePage() {
+  return { title: 'Více', html: `<div class="list">
+    <a class="card row" href="#/contacts"><span>📇</span><span class="t"><b>Kontakty</b><small>Zaměstnanci PS – telefon, e-mail, oddělení</small></span><span class="chev">›</span></a>
+    <a class="card row" href="#/assets"><span>📦</span><span class="t"><b>Majetek</b><small>Účetní evidence majetku</small></span><span class="chev">›</span></a></div>
+    <div class="card" style="margin-top:14px">${kv([['Přihlášen', DB.user.email], ['Role', DB.user.admin ? 'správce' : 'uživatel']])}
+    <div class="btns"><button class="btn sec sm" id="rl">⟳ Načíst data znovu</button></div></div>`,
+    after() { $('#rl').onclick = $('#menu').onclick; } };
+}
+function searchPage(title, placeholder, fn, rowHtml) {
+  return { title, back: '#/more', html: `<input id="sq" type="search" placeholder="${placeholder}" autocomplete="off"><div id="sr" style="margin-top:10px"><div class="empty">Zadejte alespoň 2 znaky</div></div>`,
+    after() {
+      let t, n = 0;
+      $('#sq').oninput = e => { clearTimeout(t); const q = e.target.value.trim(), my = ++n;
+        t = setTimeout(async () => {
+          if (q.length < 2) { $('#sr').innerHTML = '<div class="empty">Zadejte alespoň 2 znaky</div>'; return; }
+          $('#sr').innerHTML = '<div class="empty">Hledám…</div>';
+          try { const r = await fn(q); if (my !== n) return; $('#sr').innerHTML = r.length ? r.map(rowHtml).join('') + (r.length >= 40 ? '<div class="mut">Zobrazeno prvních 40 výsledků – upřesněte hledání.</div>' : '') : '<div class="empty">Nic nenalezeno</div>'; }
+          catch (err) { if (my === n) $('#sr').innerHTML = `<div class="empty">Hledání selhalo: ${esc(err.message)}</div>`; } }, 350); };
+      $('#sq').focus();
+    } };
+}
+const phoneLink = p => { const t = String(p || '').replace(/\s+/g, ''); return t ? `<a href="tel:${esc(t)}">${esc(p)}</a>` : ''; };
+function contactsPage() { return searchPage('Kontakty', 'Jméno, oddělení, funkce, e-mail…', q => api.searchContacts(q), c => `<div class="card"><b>${esc(c['Příjmení a jméno'])}</b><div class="mut">${esc([c['Funkce'], c['Oddělení']].filter(Boolean).join(' · '))}</div>
+  ${kv([['Telefon', phoneLink(c['Mobilní telefon']), 1], ['E-mail', mail(c['E-mail']), 1], ['Pracoviště', [c['Ulice (zam.)'], c['Sídlo pracoviště']].filter(x => x && x !== '-').join(' · ')]])}</div>`); }
+const assetCard = a => `<div class="card"><b>${esc(a['Název'])}</b><div class="mut">${esc(a['Číslo majetku'])} · ${esc(a['Stav majetku'])}</div>
+  ${kv([['Skupina', a['Evidenční skupina']], ['Útvar', a['Útvar']], ['Místnost', a['Místnost']], ['Zodp. osoba', a['Zodp. osoba']], ['Zařazeno', (a['Dat.zařazení'] || '').slice(0, 10)], ['Pořizovací cena', a['Pořizovací cena'] && a['Pořizovací cena'] + ' Kč'], ['Zůstatková cena', a['Zůstatková cena_ČR'] && a['Zůstatková cena_ČR'] + ' Kč']])}</div>`;
+function assetsPage() { return searchPage('Majetek', 'Číslo majetku, název, skupina, útvar…', q => api.searchAssets(q), assetCard); }
+
+/* ---------- mapy ---------- */
+let mapObj;
+function leaflet(el) {
+  if (!window.L) { el.innerHTML = '<div class="empty">Mapa vyžaduje připojení k internetu.</div>'; return null; }
+  mapObj && mapObj.remove(); mapObj = L.map(el); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapObj); return mapObj;
+}
+function miniMap(id, a, bs) {
+  const el = document.getElementById(id); if (!el) return; const m = leaflet(el); if (!m) return;
+  const pts = [];
+  if (a.gps) { pts.push(a.gps); L.marker(a.gps).addTo(m).bindPopup(`<b>${esc(a.name)}</b>`); }
+  bs.filter(b => b.gps).forEach(b => { pts.push(b.gps); L.circleMarker(b.gps, { radius: 7, color: '#e0812f', fillOpacity: .8 }).addTo(m).bindPopup(`<a href="#/building/${enc(b.id)}">${esc(b.name)}</a>`); });
+  pts.length ? m.fitBounds(pts, { padding: [30, 30], maxZoom: 18 }) : m.setView([50.08, 14.43], 11);
+}
+function mapPage() {
+  return { title: 'Mapa areálů', html: '<div id="map"></div><div class="mut" style="margin-top:8px">Areály bez zadané GPS souřadnice se na mapě nezobrazí.</div>', after() {
+    const m = leaflet($('#map')); if (!m) return; const pts = [];
+    DB.areas.filter(a => a.gps).forEach(a => { pts.push(a.gps); const n = DB.defects.filter(d => d.area === a.id && isOpen(d)).length;
+      L.marker(a.gps).addTo(m).bindPopup(`<b>${esc(a.name)}</b><br>${esc(a.street)}<br>${n} otevřených závad<br><a href="#/area/${enc(a.id)}">Otevřít areál</a>`); });
+    pts.length ? m.fitBounds(pts, { padding: [30, 30] }) : m.setView([50.08, 14.43], 11);
+    setTimeout(() => m.invalidateSize(), 100);
+  } };
+}
+
+/* ---------- export / import ---------- */
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+function exportCsv(list) {
+  const cols = [['Datum', d => d.created], ['Druh', d => d.kind === 'fasada' ? 'Prohlídka fasády' : 'Závada'], ['Areál', d => d.area], ['Budova', d => d.building], ['Zařízení', d => d.equipment], ['Název', d => d.title], ['Popis', d => d.desc], ['Poškození', d => d.damage], ['Závažnost', d => d.severity], ['Stav', d => d.status], ['Nahlásil', d => d.reporter], ['Počet fotek', d => (d.photos || []).length]];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  download('zavady.csv', new Blob(['﻿' + [cols.map(c => q(c[0])).join(';'), ...list.map(d => cols.map(c => q(c[1](d))).join(';'))].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+}
+$('#menu').onclick = async () => { try { await reload(); toast('Data načtena znovu'); render(); } catch (e) { toast('Načtení selhalo: ' + e.message); } };
+async function reload() { DB = await api.getData(); }
+
+/* ---------- router ---------- */
+const notFound = () => ({ title: 'Nenalezeno', html: '<div class="empty">Záznam nebyl nalezen.<br><a href="#/">Zpět na přehled</a></div>' });
+async function render() {
+  if (!DB) return;
+  const h = location.hash.replace(/^#\/?/, ''), [path, qs] = h.split('?'), q = new URLSearchParams(qs || '');
+  const [r, ...rest] = path.split('/'); const arg = dec(rest.join('/'));
+  let v; try { v = (routes[r] || notFound)(r === 'form' ? rest.join('/') : arg, q); } catch (err) { console.error(err); v = { title: 'Chyba', html: '<div class="empty">Něco se pokazilo.</div>' }; }
+  $('#app').innerHTML = v.html; $('#title').textContent = v.title; document.title = v.title + ' · Správa budov PS';
+  $('#back').style.visibility = v.back ? 'visible' : 'hidden'; $('#back').onclick = () => v.back && (v.back.startsWith('javascript') ? history.back() : location.hash = v.back);
+  const top = '#/' + (r === 'area' || r === 'building' ? 'areas' : r === 'eq' ? 'equipment' : r === 'defect' || r === 'newdef' ? 'defects' : r === 'contacts' || r === 'assets' ? 'more' : r);
+  $('#tabs').innerHTML = TABS.map(([h2, i, t]) => `<a href="${h2}" class="${h2 === top || (h2 === '#/' && !r) ? 'on' : ''}"><b>${i}</b>${t}</a>`).join('');
+  window.scrollTo(0, 0); v.after && v.after(); hydratePhotos();
+}
+window.addEventListener('hashchange', render);
+
+async function boot() {
+  $('#app').innerHTML = '<div class="empty">Načítám data…</div>';
+  try { await reload(); render(); }
+  catch (e) { $('#app').innerHTML = `<div class="empty">Data se nepodařilo načíst:<br>${esc(e.message)}<br><br><button class="btn" onclick="boot()">Zkusit znovu</button></div>`; }
+}
+boot();
+</script>
+</body>
+</html>
